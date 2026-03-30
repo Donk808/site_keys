@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ЦГиЭ Чек-лист: Инспектор столовой</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #e9f0f5;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 20px;
+            color: #1a2c3e;
+        }
+
+        /* контейнер чата */
+        .chat-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 85vh;
+            min-height: 600px;
+        }
+
+        /* шапка */
+        .chat-header {
+            background: #1e466e;
+            color: white;
+            padding: 18px 24px;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .title h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+        .title p {
+            font-size: 0.8rem;
+            opacity: 0.85;
+            margin-top: 4px;
+        }
+        .badge {
+            background: #2e6a9e;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* область сообщений */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            background: #fefefe;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* сообщения */
+        .message {
+            display: flex;
+            flex-direction: column;
+            max-width: 85%;
+            animation: fadeIn 0.2s ease;
+        }
+        .message.bot {
+            align-self: flex-start;
+        }
+        .message.user {
+            align-self: flex-end;
+        }
+        .bubble {
+            padding: 12px 18px;
+            border-radius: 24px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .bot .bubble {
+            background: #eef2f7;
+            border-bottom-left-radius: 6px;
+            color: #1f2f3e;
+        }
+        .user .bubble {
+            background: #1e466e;
+            color: white;
+            border-bottom-right-radius: 6px;
+        }
+        .meta {
+            font-size: 0.7rem;
+            margin-top: 4px;
+            margin-left: 12px;
+            margin-right: 12px;
+            color: #6c7e8f;
+        }
+
+        /* кнопки быстрых ответов */
+        .quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .quick-btn {
+            background: white;
+            border: 1px solid #cbdbe2;
+            border-radius: 40px;
+            padding: 6px 16px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #1e466e;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-btn:hover {
+            background: #e3edf6;
+            border-color: #1e466e;
+        }
+
+        /* инпут панель */
+        .input-panel {
+            padding: 16px 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .input-panel input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 1px solid #ccd7e4;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-panel input:focus {
+            border-color: #1e466e;
+            box-shadow: 0 0 0 2px rgba(30,70,110,0.2);
+        }
+        .input-panel button {
+            background: #1e466e;
+            border: none;
+            color: white;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .input-panel button:active {
+            transform: scale(0.97);
+        }
+
+        /* итоговая карточка */
+        .report-card {
+            background: #f9fbfd;
+            border-left: 5px solid #2e6a9e;
+            padding: 14px 18px;
+            border-radius: 18px;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+        .violation-item {
+            background: #fff0f0;
+            padding: 5px 10px;
+            margin: 5px 0;
+            border-radius: 20px;
+            color: #b13e3e;
+            font-size: 0.8rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 12px;
+            color: #6c7e8f;
+        }
+        @media (max-width: 550px) {
+            .message { max-width: 95%; }
+            .chat-container { height: 90vh; }
+        }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+    <div class="chat-header">
+        <div class="title">
+            <h1>🍽️ ЦГиЭ Чек-лист бот</h1>
+            <p>Плановая проверка столовой | врач по общей гигиене</p>
+        </div>
+        <div class="badge">инспекция 2026</div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+        <!-- динамические сообщения -->
+        <div class="message bot">
+            <div class="bubble">
+                🧑‍⚕️ Здравствуйте! Я проведу плановую проверку столовой по всем разделам гигиены.<br>
+                Отвечайте на вопросы. Если обнаружите нарушение — просто введите "есть нарушение" или опишите его кратко.<br>
+                По завершению я сформирую АКТ проверки с предписаниями.
+            </div>
+        </div>
+    </div>
+    <div class="input-panel">
+        <input type="text" id="userInput" placeholder="Ваш ответ (да/нет, нарушение, описание...)">
+        <button id="sendBtn">➤ Отправить</button>
+    </div>
+</div>
+<footer>Симулятор чек-листа врача ЦГиЭ. Выявленные нарушения фиксируются → итоговый протокол</footer>
+
+<script>
+    // ======================= СТРУКТУРА ЧЕК-ЛИСТА =======================
+    // Каждый пункт: заголовок раздела, массив подпунктов (описание), флаг нарушения
+    const checklistSections = [
+        { name: "📄 Документация", items: [
+            "Программа производственного контроля (ППК)",
+            "Журналы: бракеража, температуры холодильников, уборки, учета дезсредств",
+            "Медицинские книжки персонала (действующие, с отметками)",
+            "Технологические карты блюд",
+            "Сертификаты/декларации на продукты",
+            "Договоры на вывоз отходов, дератизацию, дезинсекцию"
+        ] },
+        { name: "🏢 Санитарное состояние помещений", items: [
+            "Чистота производственных и складских помещений",
+            "Состояние стен, пола, потолка (без трещин, сколов, плесени)",
+            "Освещение (лампы с защитными плафонами)",
+            "Наличие вентиляции, исправность",
+            "Отсутствие посторонних предметов"
+        ] },
+        { name: "🧼 Уборка и дезинфекция", items: [
+            "Наличие графиков уборки",
+            "Использование маркированного уборочного инвентаря",
+            "Раздельное хранение инвентаря",
+            "Наличие и правильное хранение дезсредств",
+            "Маркировка емкостей с растворами (дата, концентрация)"
+        ] },
+        { name: "🍽 Оборудование и инвентарь", items: [
+            "Исправность технологического оборудования",
+            "Наличие маркировки инвентаря (сырое/готовое)",
+            "Отсутствие повреждений (сколы, трещины)",
+            "Раздельное использование разделочных досок",
+            "Наличие инструкций по мытью посуды"
+        ] },
+        { name: "❄️ Хранение продуктов", items: [
+            "Соблюдение товарного соседства",
+            "Раздельное хранение сырья и готовой продукции",
+            "Температурный режим холодильников соблюдается",
+            "Наличие термометров",
+            "Маркировка продуктов (дата, срок годности)",
+            "Отсутствие просроченных продуктов"
+        ] },
+        { name: "🔥 Технологический процесс", items: [
+            "Соблюдение поточности (разделение потоков сырья и готовых блюд)",
+            "Исключение перекрестного загрязнения",
+            "Соблюдение температурных режимов приготовления",
+            "Соблюдение сроков реализации блюд",
+            "Наличие бракеража готовой продукции"
+        ] },
+        { name: "🧑‍🍳 Персонал", items: [
+            "Наличие спецодежды (чистая, исправная)",
+            "Использование головных уборов",
+            "Коротко остриженные ногти, отсутствие украшений",
+            "Соблюдение правил личной гигиены",
+            "Отсутствие признаков заболеваний",
+            "Проведение ежедневного осмотра (журнал)"
+        ] },
+        { name: "🚻 Санитарно-бытовые условия", items: [
+            "Наличие туалета для персонала",
+            "Умывальники с мылом и антисептиком",
+            "Одноразовые полотенца/сушилки",
+            "Раздельные шкафы для личной и рабочей одежды"
+        ] },
+        { name: "🗑 Отходы", items: [
+            "Наличие контейнеров с крышками",
+            "Своевременный вывоз отходов",
+            "Раздельный сбор (при необходимости)",
+            "Чистота мест накопления"
+        ] },
+        { name: "🦠 Лабораторный контроль", items: [
+            "Отбор проб готовой продукции",
+            "Соответствие микробиологических показателей: БГКП (колиформы) — не допускаются",
+            "Общее микробное число — в норме",
+            "Патогенные микроорганизмы — отсутствуют",
+            "Соответствие требованиям ТР ТС 021/2011"
+        ] },
+        { name: "⚠️ Типичные нарушения (особые отметки)", items: [
+            "Нарушение температурного режима хранения",
+            "Отсутствие маркировки продуктов",
+            "Совместное хранение сырья и готовой продукции",
+            "Нарушение санитарного состояния помещений",
+            "Использование немаркированного инвентаря",
+            "Нарушения личной гигиены персонала",
+            "Положительные результаты по S. aureus или БГКП"
+        ] }
+    ];
+
+    // Глобальное состояние
+    let currentSectionIndex = 0;        // какой раздел проходим
+    let currentItemIndex = 0;           // какой подпункт внутри раздела
+    let violations = [];                // массив объектов {section, item, description}
+    let waitingForUser = true;          // ждем ответа на текущий вопрос
+    let finished = false;               // проверка завершена
+
+    const messagesContainer = document.getElementById('chatMessages');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    // Функция скролла вниз
+    function scrollToBottom() {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // Добавление сообщения от бота
+    function addBotMessage(text, quickBtns = null) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message bot';
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerHTML = text.replace(/\n/g, '<br>');
+        msgDiv.appendChild(bubble);
+        
+        if (quickBtns && Array.isArray(quickBtns) && quickBtns.length > 0) {
+            const btnContainer = document.createElement('div');
+            btnContainer.className = 'quick-buttons';
+            quickBtns.forEach(btnText => {
+                const btn = document.createElement('button');
+                btn.className = 'quick-btn';
+                btn.innerText = btnText;
+                btn.addEventListener('click', () => {
+                    userInput.value = btnText;
+                    sendUserResponse();
+                });
+                btnContainer.appendChild(btn);
+            });
+            msgDiv.appendChild(btnContainer);
+        }
+        messagesContainer.appendChild(msgDiv);
+        scrollToBottom();
+    }
+
+    function addUserMessage(text) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'message user';
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.innerText = text;
+        msgDiv.appendChild(bubble);
+        messagesContainer.appendChild(msgDiv);
+        scrollToBottom();
+    }
+
+    // Показать текущий вопрос (на основе currentSectionIndex / currentItemIndex)
+    function askCurrentQuestion() {
+        if (finished) return;
+        if (currentSectionIndex >= checklistSections.length) {
+            finishChecklist();
+            return;
+        }
+        const section = checklistSections[currentSectionIndex];
+        if (currentItemIndex >= section.items.length) {
+            // раздел завершен, переходим к следующему
+            currentSectionIndex++;
+            currentItemIndex = 0;
+            if (currentSectionIndex < checklistSections.length) {
+                addBotMessage(`✅ Раздел "${checklistSections[currentSectionIndex-1].name}" завершён. Переходим к следующему:`, null);
+                askCurrentQuestion();
+            } else {
+                finishChecklist();
+            }
+            return;
+        }
+        
+        const currentItem = section.items[currentItemIndex];
+        const questionText = `🔍 *${section.name}* · пункт ${currentItemIndex+1}/${section.items.length}\n\n📌 ${currentItem}\n\n✅ Соответствует требованиям? Если есть нарушение — опишите или введите "нарушение".`;
+        addBotMessage(questionText, ["✅ Да, всё в порядке", "❌ Есть нарушение"]);
+    }
+
+    // Обработка ответа пользователя
+    function processUserAnswer(answer) {
+        if (finished) {
+            addBotMessage("Проверка завершена. Обновите страницу для новой проверки.", null);
+            return;
+        }
+        
+        const normalized = answer.trim().toLowerCase();
+        const section = checklistSections[currentSectionIndex];
+        const currentItem = section.items[currentItemIndex];
+        
+        // определяем, зафиксировано ли нарушение
+        let isViolation = false;
+        let violationDesc = "";
+        
+        // если ответ содержит слова "нарушение" / "не соответствует" / "нет" или явное описание
+        if (normalized.includes("нарушение") || normalized.includes("не соответствует") || normalized.includes("нет") || normalized.includes("отсутствует") ||
+            normalized.includes("не соблюдается") || normalized.includes("не ведется") || normalized.includes("не проводится") || normalized.includes("нет в наличии") ||
+            (normalized.length > 3 && !normalized.includes("да") && !normalized.includes("всё в порядке") && !normalized.includes("хорошо") && !normalized.includes("соответствует"))) {
+            isViolation = true;
+            // если ответ не просто "нарушение", а развернутый
+            if (normalized.length > 15 || (normalized.includes("нарушение") && normalized.length > 8)) {
+                violationDesc = answer.trim();
+            } else {
+                violationDesc = `Нарушение: ${currentItem}`;
+            }
+        } else if (normalized.includes("да") || normalized.includes("всё в порядке") || normalized.includes("соответствует") || normalized.includes("хорошо") || normalized.includes("есть")) {
+            isViolation = false;
+        } else {
+            // неопределенный ответ — запросим уточнение
+            addBotMessage("⚠️ Пожалуйста, уточните: введите «да» (соответствует) или опишите нарушение подробно.", ["✅ Да, норма", "❌ Нарушение: укажу"]);
+            return;
+        }
+        
+        // фиксируем нарушение, если есть
+        if (isViolation) {
+            const finalDesc = violationDesc || `Выявлено несоответствие: ${currentItem}`;
+            violations.push({
+                section: section.name,
+                item: currentItem,
+                description: finalDesc,
+                timestamp: new Date().toLocaleString()
+            });
+            addBotMessage(`📋 Зафиксировано нарушение: "${finalDesc.substring(0, 120)}". Переходим к следующему пункту.`, null);
+        } else {
+            addBotMessage(`✓ Пункт принят без замечаний.`, null);
+        }
+        
+        // двигаемся дальше
+        currentItemIndex++;
+        askCurrentQuestion();
+    }
+
+    // Завершение проверки, формирование итогового отчета + предписания
+    function finishChecklist() {
+        finished = true;
+        // Группировка нарушений по разделам
+        const grouped = {};
+        violations.forEach(v => {
+            if (!grouped[v.section]) grouped[v.section] = [];
+            grouped[v.section].push(v);
+        });
+        
+        let reportHtml = `<div class="report-card"><strong>📋 ИТОГ ПРОВЕРКИ (АКТ)</strong><br>`;
+        reportHtml += `Дата проверки: ${new Date().toLocaleDateString()}<br>`;
+        reportHtml += `Объект: столовая (плановая выездная проверка)<br>`;
+        reportHtml += `Всего проверено разделов: ${checklistSections.length}<br>`;
+        reportHtml += `🔴 Выявлено нарушений: ${violations.length}<br><br>`;
+        
+        if (violations.length === 0) {
+            reportHtml += `✅ Нарушений не выявлено. Санитарно-эпидемиологическое состояние удовлетворительное.<br>`;
+            reportHtml += `📌 Рекомендации: поддерживать текущий уровень контроля.<br>`;
+        } else {
+            reportHtml += `<strong>🚨 Перечень нарушений:</strong><br>`;
+            for (let sec in grouped) {
+                reportHtml += `<br><strong>📁 ${sec}</strong><br>`;
+                grouped[sec].forEach((v, idx) => {
+                    reportHtml += `<div class="violation-item">▪ ${v.item}<br>📝 ${v.description.substring(0, 150)}</div>`;
+                });
+            }
+            reportHtml += `<br><strong>📌 Предписания:</strong><br>`;
+            reportHtml += `• Устранить выявленные нарушения в срок 10 рабочих дней.<br>`;
+            reportHtml += `• Провести внеплановую уборку и дезинфекцию помещений.<br>`;
+            reportHtml += `• Обеспечить маркировку инвентаря и продуктов.<br>`;
+            reportHtml += `• Провести внеочередной инструктаж с персоналом по личной гигиене.<br>`;
+            reportHtml += `• Предоставить акт устранения в ЦГиЭ.<br>`;
+            reportHtml += `<br><strong>⚠️ В случае невыполнения — административная ответственность по КоАП РФ.</strong>`;
+        }
+        reportHtml += `<br><br>✍️ Врач по общей гигиене (ЦГиЭ)<br>`;
+        reportHtml += `Подпись: электронный протокол<br>`;
+        reportHtml += `</div>`;
+        
+        addBotMessage("✅ Проверка завершена! Формирую итоговый акт с предписаниями.\n\n" + reportHtml, null);
+        addBotMessage("🔄 Чтобы начать новую проверку, обновите страницу (F5).", null);
+        
+        // также добавим возможность выгрузки текста через кнопку (в чате)
+        const downloadBtnMsg = document.createElement('div');
+        downloadBtnMsg.className = 'message bot';
+        const btnWrapper = document.createElement('div');
+        btnWrapper.className = 'bubble';
+        const dlButton = document.createElement('button');
+        dlButton.innerText = "📎 Скачать акт проверки (.txt)";
+        dlButton.style.background = "#1e466e";
+        dlButton.style.color = "white";
+        dlButton.style.border = "none";
+        dlButton.style.padding = "8px 16px";
+        dlButton.style.borderRadius = "30px";
+        dlButton.style.cursor = "pointer";
+        dlButton.style.marginTop = "6px";
+        dlButton.onclick = () => {
+            let textReport = `АКТ ПРОВЕРКИ СТОЛОВОЙ (ЦГиЭ)\nДата: ${new Date().toLocaleString()}\nНарушений: ${violations.length}\n`;
+            violations.forEach((v, idx) => {
+                textReport += `\n${idx+1}. Раздел: ${v.section}\n   Пункт: ${v.item}\n   Описание: ${v.description}`;
+            });
+            textReport += `\n\nПРЕДПИСАНИЯ:\n- Устранить нарушения в срок 10 дней\n- Обеспечить маркировку/температурный режим\n- Провести дезинфекцию\n- Представить отчет об устранении.\n`;
+            const blob = new Blob([textReport], {type: "text/plain"});
+            const a = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            a.href = url;
+            a.download = `akt_proverki_stolovaya_${new Date().toISOString().slice(0,19)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+        btnWrapper.appendChild(dlButton);
+        downloadBtnMsg.appendChild(btnWrapper);
+        messagesContainer.appendChild(downloadBtnMsg);
+        scrollToBottom();
+    }
+
+    // Функция отправки из поля ввода / кнопок
+    function sendUserResponse() {
+        if (finished) {
+            addBotMessage("Проверка окончена. Для новой проверки перезагрузите страницу.", null);
+            return;
+        }
+        const rawText = userInput.value.trim();
+        if (rawText === "") return;
+        addUserMessage(rawText);
+        userInput.value = "";
+        processUserAnswer(rawText);
+    }
+
+    // обработка нажатия Enter
+    userInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            sendUserResponse();
+        }
+    });
+    sendBtn.addEventListener('click', sendUserResponse);
+    
+    // Старт: первый вопрос
+    setTimeout(() => {
+        askCurrentQuestion();
+    }, 300);
+</script>
+</body>
+</html>
